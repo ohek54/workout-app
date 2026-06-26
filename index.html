@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Practice" />
+<meta name="theme-color" content="#0a0e1a" />
+<meta name="description" content="A workout log for the long-limbed athlete." />
+<title>The Practice</title>
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="apple-touch-icon" href="./icon-180.png" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&family=Noto+Serif+JP:wght@400;700;900&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ebe3d0;
+    --paper-2: #f1ead9;
+    --ink: #14110c;
+    --ink-2: #2a2417;
+    --void: #0a0e1a;
+    --void-2: #131826;
+    --red: #c8312b;
+    --red-bright: #e63946;
+    --yellow: #e8b820;
+    --yellow-bright: #f4c430;
+    --teal: #4a8b8b;
+    --amber: #d97706;
+    --cyan: #67e8f9;
+    --bone: #d6cdb4;
+  }
+  html, body, #root { height: 100%; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #050505;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  .font-display { font-family: 'Anton', 'Oswald', Impact, sans-serif; letter-spacing: 0.01em; }
+  .font-cond { font-family: 'Oswald', 'Anton', sans-serif; }
+  .font-mono { font-family: 'Space Mono', 'JetBrains Mono', monospace; }
+  .font-jp { font-family: 'Noto Serif JP', serif; }
+  .font-italic-serif { font-family: 'Fraunces', Georgia, serif; font-style: italic; }
+
+  /* Paper background */
+  .paper-bg {
+    background:
+      radial-gradient(ellipse at 30% 0%, rgba(232, 184, 32, 0.18) 0%, transparent 50%),
+      radial-gradient(ellipse at 100% 80%, rgba(200, 49, 43, 0.10) 0%, transparent 50%),
+      radial-gradient(ellipse at 0% 100%, rgba(74, 139, 139, 0.10) 0%, transparent 50%),
+      linear-gradient(180deg, #f1ead9 0%, #ebe3d0 50%, #e0d5ba 100%);
+    position: relative;
+  }
+  .paper-grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .void-bg {
+    background:
+      radial-gradient(ellipse at 80% 10%, rgba(200, 49, 43, 0.30) 0%, transparent 45%),
+      radial-gradient(ellipse at 10% 90%, rgba(232, 184, 32, 0.15) 0%, transparent 50%),
+      linear-gradient(180deg, #131826 0%, #0a0e1a 60%, #050810 100%);
+  }
+  .scanlines {
+    background-image: repeating-linear-gradient(
+      0deg, rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 1px,
+      transparent 1px, transparent 3px
+    );
+  }
+  .scanlines-light {
+    background-image: repeating-linear-gradient(
+      0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px,
+      transparent 1px, transparent 3px
+    );
+  }
+
+  /* Corner brackets */
+  .bracket { position: relative; }
+  .bracket::before, .bracket::after,
+  .bracket > .br-bl, .bracket > .br-br {
+    content: ''; position: absolute;
+    width: 14px; height: 14px;
+    border-color: currentColor;
+    border-style: solid;
+    border-width: 0;
+  }
+  .bracket::before { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+  .bracket::after { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+  .bracket > .br-bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+  .bracket > .br-br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+
+  /* Chromatic aberration title */
+  .ca { position: relative; color: var(--ink); }
+  .ca::before {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    color: var(--red);
+    transform: translate(-2px, 0);
+    mix-blend-mode: multiply;
+    opacity: 0.85;
+    z-index: -1;
+  }
+  .ca::after {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    color: var(--teal);
+    transform: translate(2px, 0);
+    mix-blend-mode: multiply;
+    opacity: 0.7;
+    z-index: -1;
+  }
+  .ca-dark { color: #fafafa; }
+  .ca-dark::before { color: var(--red-bright); mix-blend-mode: screen; opacity: 0.7; }
+  .ca-dark::after { color: var(--cyan); mix-blend-mode: screen; opacity: 0.6; }
+
+  .horizon {
+    background: linear-gradient(180deg,
+      #fcb469 0%, #f59e5b 22%, #e07d50 42%,
+      #b85c52 62%, #6b3f5e 82%, #2a2647 100%
+    );
+  }
+
+  .glitch-line {
+    height: 1px;
+    background: repeating-linear-gradient(
+      90deg, var(--ink) 0px, var(--ink) 4px,
+      transparent 4px, transparent 8px
+    );
+  }
+  .glitch-line-light {
+    height: 1px;
+    background: repeating-linear-gradient(
+      90deg, rgba(235,227,208,0.5) 0px, rgba(235,227,208,0.5) 4px,
+      transparent 4px, transparent 8px
+    );
+  }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border: 1px solid currentColor;
+  }
+  .stamp {
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.2em;
+    padding: 2px 6px;
+    transform: rotate(-3deg);
+    display: inline-block;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes flicker-in {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .anim-in { animation: flicker-in 0.4s ease-out; }
+
+  @keyframes pulse-red {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .pulse-red { animation: pulse-red 1.6s ease-in-out infinite; }
+
+  /* Tap response */
+  button { -webkit-tap-highlight-color: transparent; }
+  .tap:active { transform: scale(0.97); transition: transform 0.08s; }
+
+  /* Hide number input arrows */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  input[type=number] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+// =====================================================================
+// DATA
+// =====================================================================
+
+const LIBRARIES = [
+  {
+    id: 'push', code: '01', kanji: '押', title: 'Aesthetic Push', subtitle: 'Chest · Front Delts',
+    muscle: 'push', tagline: 'For the upper chest and front delts. The V begins here.',
+    exercises: [
+      { name: 'Incline DB Press', focus: 'Upper Pecs', notes: '30-45° incline. Drive the elbows, feel the stretch.' },
+      { name: 'Landmine Press', focus: 'Upper Chest · Back-Safe', notes: 'Neutral grip. Lean into it to save the low back.' },
+      { name: 'DB Lateral Raises', focus: 'Delt Width', notes: 'Pinkies slightly up. Strict — no swinging.' },
+      { name: 'Cable Flyes (High-to-Low)', focus: 'Lower Pec · Definition', notes: 'Squeeze at the bottom one full second.' },
+      { name: 'Landmine Viking Press', focus: 'Vertical · Back-Safe', notes: 'Stand tall, drive with intent. No leg drive.' },
+      { name: 'Around the Worlds', focus: 'Shoulder Mobility · Pump', notes: 'Light weight. Full circular ROM.' },
+      { name: 'Weighted Dips', focus: 'Lower Chest · Triceps', notes: 'Lean forward to shift tension to pecs.' },
+      { name: 'Machine Chest Press', focus: 'Pec Volume', notes: 'Neutral grip handles if available.' },
+      { name: 'Cable Crossover (Low-to-High)', focus: 'Upper Pec Sweep', notes: 'Step forward. Squeeze at the top.' },
+      { name: 'Z-Press (Seated Floor)', focus: 'Strict Shoulder', notes: 'Legs out. No back arch. Brutal honesty.' },
+      { name: 'Single-Arm DB Shoulder Press', focus: 'Stability · Shoulder', notes: 'Anti-lateral-flexion bonus for core.' },
+      { name: 'Cable Front Raises (Rope)', focus: 'Front Delt Detail', notes: 'Rope split at face. Pause at eye level.' }
+    ]
+  },
+  {
+    id: 'pull', code: '02', kanji: '引', title: 'Width & Pull', subtitle: 'Lats · Rear Delts',
+    muscle: 'pull', tagline: 'The frame of the frame. Width earned in the stretch.',
+    exercises: [
+      { name: 'Weighted Pull-ups', focus: 'Lat Width', notes: 'Chest to bar. Controlled eccentric, 3-sec lowering.' },
+      { name: 'Chest-Supported DB Row', focus: 'Thickness · Back-Safe', notes: 'Bench at 45°. Saves the low back entirely.' },
+      { name: 'Face Pulls', focus: 'Rear Delts · Posture', notes: 'Pull to forehead. Thumbs back. 15-20 reps.' },
+      { name: 'Single-Arm Lat Pulldown', focus: 'Lat Length', notes: 'Kneeling. Deep stretch at the top.' },
+      { name: 'Straight Arm Pulldowns', focus: 'Lat Isolation', notes: 'Long arms. Hinge at hips, drive cable down.' },
+      { name: 'DB Pullovers', focus: 'Serratus · Lats', notes: 'Lying across bench. Feel the ribcage open.' },
+      { name: 'Reverse Flyes (Incline Bench)', focus: 'Upper Back', notes: 'Face down on incline. Slow tempo.' },
+      { name: 'Seated Cable Row (Wide Neutral)', focus: 'Mid-Back', notes: 'Torso upright. Squeeze shoulder blades.' },
+      { name: 'Meadows Row (Landmine)', focus: 'Lat Detail · One-Arm', notes: 'Staggered stance. Full hand-grip.' },
+      { name: 'Cable High Row (Wide)', focus: 'Upper Back Width', notes: 'Elbows up high. Drive into the rear delts.' },
+      { name: 'Inverted Row', focus: 'Bodyweight Pull', notes: 'Feet elevated for more challenge.' }
+    ]
+  },
+  {
+    id: 'legs', code: '03', kanji: '脚', title: 'Power Pillar', subtitle: 'Back-Safe Legs',
+    muscle: 'legs', tagline: 'Vertical jump and lateral quickness — without the spinal cost.',
+    exercises: [
+      { name: 'Bulgarian Split Squats', focus: 'Quads · Glutes', notes: 'Elevate rear foot. Torso tall, knee tracks toe.' },
+      { name: 'B-Stance RDL', focus: 'Hamstrings', notes: '70% weight on front leg. Hinge back deeply.' },
+      { name: 'Step-ups (High Box)', focus: 'Unilateral Power', notes: 'Drive through the heel. No jumping with back foot.' },
+      { name: 'Glute Ham Raises', focus: 'Posterior Chain', notes: 'Slow on the way down. Pure hamstring.' },
+      { name: 'Box Jumps', focus: 'Explosiveness', notes: 'Land soft like a cat. Step down — never jump down.' },
+      { name: 'Landmine Hack Squat', focus: 'Quad Focus · Back-Safe', notes: 'Shoulder against the bar. Heels forward.' },
+      { name: 'Goblet Squats (Heels Elevated)', focus: 'Mobility · Quads', notes: 'Heels on a plate. Keep back vertical.' },
+      { name: 'Tibialis Raises', focus: 'Ankle Health', notes: 'Essential for jumpers. 20+ reps.' },
+      { name: 'Single-Leg Press', focus: 'Quad · Unilateral', notes: 'One foot at a time. Slow eccentric.' },
+      { name: 'Nordic Curls (Assisted)', focus: 'Hamstring Eccentric', notes: 'Brutal. Use band assistance to start.' },
+      { name: 'Cable Pull-Through', focus: 'Posterior · Hip Hinge', notes: 'Rope between legs. Drive hips forward.' }
+    ]
+  },
+  {
+    id: 'arms', code: '04', kanji: '腕', title: 'Arm Farm', subtitle: 'Biceps · Triceps',
+    muscle: 'arms', tagline: 'Long limbs need specific peak work to look filled out.',
+    exercises: [
+      { name: 'Hammer Curls', focus: 'Bicep Thickness', notes: 'Strict. No swinging. Squeeze at the top.' },
+      { name: 'Overhead Cable Extensions', focus: 'Long Head Tricep', notes: 'Full stretch behind the head.' },
+      { name: 'Incline DB Curls', focus: 'Bicep Peak · Stretch', notes: 'Sit back 45°. Arms fully extended.' },
+      { name: 'Rope Pushdowns', focus: 'Tricep Lateral Head', notes: 'Flare the rope at the bottom.' },
+      { name: 'Zottman Curls', focus: 'Forearms · Biceps', notes: 'Palms up going up, palms down going down.' },
+      { name: 'JM Press (Dumbbell)', focus: 'Tricep Power', notes: 'Hybrid press / extension. Elbows just forward.' },
+      { name: 'Spider Curls', focus: 'Bicep Isolation', notes: 'Chest against incline bench. No momentum.' },
+      { name: 'Cable Single-Arm Extension', focus: 'Tricep Detail', notes: 'Underhand grip to finish the set.' },
+      { name: 'Preacher Curl (DB)', focus: 'Bicep Stretch', notes: 'Don’t fully lock out at the bottom.' },
+      { name: 'Diamond Push-ups', focus: 'Tricep Bodyweight', notes: 'Hands close, elbows tight, full ROM.' }
+    ]
+  },
+  {
+    id: 'core', code: '05', kanji: '芯', title: 'Core Lab', subtitle: 'Stability · Bracing',
+    muscle: 'core', tagline: 'Anti-extension, anti-rotation. The spine stays neutral.',
+    exercises: [
+      { name: 'Deadbugs', focus: 'Anti-Extension', notes: 'Low back glued to floor. Opposing arm/leg.' },
+      { name: 'Pallof Press', focus: 'Anti-Rotation', notes: 'Hold 3s in the center. Don’t let cable pull you.' },
+      { name: 'Suitcase Carry', focus: 'Stability · Heavy', notes: 'Heavy weight, one hand. Shoulders level.' },
+      { name: 'Stir the Pot', focus: 'Full Core', notes: 'Forearms on stability ball. Draw circles.' },
+      { name: 'Hanging Knee Raises', focus: 'Lower Abs', notes: 'Control the descent. No swinging.' },
+      { name: 'Bird-Dog Rows', focus: 'Posterior Core', notes: 'Kneel on bench. Row with opposite arm/leg extended.' },
+      { name: 'Plank Reach', focus: 'Anti-Rotation', notes: 'Push-up position. Reach forward, hips stay square.' },
+      { name: 'Dragon Flag (Iso)', focus: 'High Level Core', notes: 'Hold a bench. Lift legs, body straight as a board.' },
+      { name: 'Copenhagen Plank', focus: 'Adductors · Obliques', notes: 'Top leg on bench. Hold or pulse.' },
+      { name: 'Cable Woodchopper (High-to-Low)', focus: 'Anti-Rotation · Diagonal', notes: 'Hips drive, arms straight, no spinal flexion.' }
+    ]
+  },
+  {
+    id: 'mobility', code: '06', kanji: '流', title: 'Decompression', subtitle: 'Mobility · Flow',
+    muscle: 'mobility', tagline: 'The body asks for length. The tall man’s daily debt.',
+    exercises: [
+      { name: 'Couch Stretch', focus: 'Hip Flexors', notes: '2 min per side. Relieves low back tension.' },
+      { name: 'World’s Greatest Stretch', focus: 'Full Body Flow', notes: 'Lunge + rotation + hamstring stretch.' },
+      { name: '90/90 Hip Switches', focus: 'Hip Rotation', notes: 'Move through the stickiness slowly.' },
+      { name: 'Cat-Camel', focus: 'Spinal Fluidity', notes: 'Segmental movement. Breathe with it.' },
+      { name: 'Scapular Wall Slides', focus: 'Shoulder Health', notes: 'Back and arms flat against the wall.' },
+      { name: 'Adductor Rockbacks', focus: 'Groin · Hips', notes: 'One leg out, rock back to heel.' },
+      { name: 'Puppy Pose', focus: 'T-Spine · Lats', notes: 'Hips over knees. Chest melts to the floor.' },
+      { name: 'Ankle Distractions (Banded)', focus: 'Dorsiflexion', notes: 'Knee over toe. Critical for jumpers.' },
+      { name: 'Thread the Needle', focus: 'T-Spine Rotation', notes: 'Quadruped. One arm threads under, deep breath.' },
+      { name: 'Standing Forward Fold', focus: 'Posterior Chain', notes: 'Soft knees. Hang heavy. 60s.' }
+    ]
+  },
+  {
+    id: 'engine', code: '07', kanji: '息', title: 'The Engine', subtitle: 'Conditioning',
+    muscle: 'engine', tagline: 'Breath is the foundation of every contraction.',
+    exercises: [
+      { name: 'HIIT Assault Bike', focus: 'Anaerobic', notes: '30s max / 30s slow. 10 rounds.' },
+      { name: 'Incline Power Walk', focus: 'Fat Loss · Low Impact', notes: '12% incline, 3.0–3.5 mph.' },
+      { name: 'Zone 2 Run', focus: 'Aerobic Base', notes: 'Steady pace. Keep heart rate low — nose breathing.' },
+      { name: 'Court Agility Drills', focus: 'Basketball Specific', notes: 'Shuffles, backpedals, T-tests.' },
+      { name: 'Rowing Machine', focus: 'Full Body Engine', notes: '1000m sprints for time.' },
+      { name: 'Stairmaster (Steady)', focus: 'Glute · Leg Endurance', notes: 'Don’t lean on the rails.' },
+      { name: 'Jump Rope (Low Impact)', focus: 'Elasticity', notes: 'Quick feet, not height.' },
+      { name: 'Versaclimber', focus: 'Full Body Conditioning', notes: 'Simulated climbing. Very taxing.' },
+      { name: 'Sled Push (Heavy)', focus: 'Power Endurance', notes: 'Drive low. Short steps.' },
+      { name: 'Carries (Farmer’s Walk)', focus: 'Grip · Conditioning', notes: 'Heavy. Walk 30 yards.' }
+    ]
+  }
+];
+
+const KANJI_MAP = {
+  push: '押', pull: '引', legs: '脚', arms: '腕',
+  core: '芯', mobility: '流', engine: '息'
+};
+
+const SUGGESTED_REPS = {
+  A: { strength: '4 × 6', hyper: '3 × 10', accessory: '3 × 12' },
+  B: { strength: '5 × 5', hyper: '4 × 8',  accessory: '3 × 12' },
+  C: { strength: '3 × 8', hyper: '3 × 12', accessory: '3 × 15' }
+};
+
+const ATMO_LINES = [
+  'A day for the push. Chest fresh, shoulders rested.',
+  'The bar waits where you left it.',
+  'Move through the stickiness slowly.',
+  'Width is earned in the stretch.',
+  'Breath first. Iron second.',
+  'The body keeps its own count.',
+  'Today the room is quiet. Use it.',
+  'Length is a discipline, not a destination.',
+  'Strength is moving without weight on the spine.',
+  'Sweat is the language of attention.'
+];
+
+// =====================================================================
+// STORAGE
+// =====================================================================
+
+const STORE_KEY = 'practice_v1';
+
+const defaultState = {
+  sessions: [],         // [{ id, date(ts), exerciseId, sets:[{done,weight?,reps?}], notes? }]
+  startDate: Date.now(),
+  // sessions are per-exercise logs (matches the original quick-log pattern)
+};
+
+const loadState = () => {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultState;
+    return { ...defaultState, ...JSON.parse(raw) };
+  } catch { return defaultState; }
+};
+const saveState = (s) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch {} };
+
+// =====================================================================
+// HELPERS
+// =====================================================================
+
+const dayKey = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+const formatDate = (ts) => {
+  const d = new Date(ts);
+  return `${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}.${String(d.getFullYear()).slice(2)}`;
+};
+
+const dayOfWeekShort = (ts) => {
+  return ['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(ts).getDay()];
+};
+
+// How many days since a given ts
+const daysSince = (ts) => {
+  const ms = Date.now() - ts;
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+};
+
+// Compute current block based on weeks since start (4-week cycles, A→B→C→A)
+const computeBlock = (startDate) => {
+  const weeksSince = Math.floor((Date.now() - startDate) / (1000 * 60 * 60 * 24 * 7));
+  const blockIndex = Math.floor(weeksSince / 4) % 3;
+  const weekInBlock = (weeksSince % 4) + 1;
+  return { block: ['A','B','C'][blockIndex], week: weekInBlock };
+};
+
+// Find the exercise across all libs
+const findExercise = (exId) => {
+  for (const lib of LIBRARIES) {
+    const ex = lib.exercises.find(e => `${lib.id}::${e.name}` === exId);
+    if (ex) return { lib, ex };
+  }
+  return null;
+};
+
+const exerciseId = (libId, name) => `${libId}::${name}`;
+
+// Sessions for an exercise sorted recent first
+const sessionsForExercise = (state, exId) => {
+  return state.sessions
+    .filter(s => s.exerciseId === exId)
+    .sort((a,b) => b.date - a.date);
+};
+
+// Sessions count for a library in the past N days
+const libraryRecency = (state, libId, days = 4) => {
+  const cutoff = Date.now() - days * 24*60*60*1000;
+  return state.sessions.filter(s => s.exerciseId.startsWith(libId+'::') && s.date >= cutoff).length;
+};
+
+// Days since this exercise was last performed (or null)
+const exerciseDaysSince = (state, exId) => {
+  const ss = sessionsForExercise(state, exId);
+  if (ss.length === 0) return null;
+  return daysSince(ss[0].date);
+};
+
+// Sessions since for an exercise (count of *unique* days since it was last hit)
+const sessionsSinceExercise = (state, exId) => {
+  const all = state.sessions;
+  if (all.length === 0) return null;
+  const last = sessionsForExercise(state, exId)[0];
+  if (!last) return null;
+  const lastDay = dayKey(last.date);
+  const distinctDaysSince = new Set(
+    all.filter(s => s.date > last.date).map(s => dayKey(s.date))
+  );
+  return distinctDaysSince.size;
+};
+
+// "BUMP" if 3+ sessions have passed since last time and last set was completed
+const progressionCue = (state, exId) => {
+  const sessions = sessionsForExercise(state, exId);
+  if (sessions.length === 0) return { kind: 'first', label: 'TRY' };
+  const last = sessions[0];
+  const sinceCount = sessionsSinceExercise(state, exId) ?? 0;
+  const completed = (last.sets || []).filter(s => s.done).length;
+  if (completed >= 2 && sinceCount >= 2) return { kind: 'bump', label: '▲ BUMP' };
+  if (completed === 0) return { kind: 'redo', label: '↻ REDO' };
+  return { kind: 'hold', label: '— HOLD' };
+};
+
+// Build a suggested session: pick 2 libraries not hit recently, take 3-4 from each
+const buildSuggested = (state) => {
+  // Score each library by recency (lower = more recently used → less preferred)
+  const scores = LIBRARIES.map(lib => {
+    const recent = libraryRecency(state, lib.id, 4);
+    return { lib, recent };
+  });
+  scores.sort((a,b) => a.recent - b.recent);
+
+  // Prefer push or pull as the primary; balance with arms/legs/core
+  const primary = scores.find(s => ['push','pull','legs'].includes(s.lib.id)) || scores[0];
+  // Secondary should differ in muscle group from primary
+  const secondary = scores.find(s =>
+    s.lib.id !== primary.lib.id &&
+    !['mobility','engine'].includes(s.lib.id) &&
+    s.lib.muscle !== primary.lib.muscle
+  ) || scores[1];
+
+  // Pick top 3 from primary + top 2 from secondary
+  const primaryEx = primary.lib.exercises.slice(0, 4);
+  const secondaryEx = secondary.lib.exercises.slice(0, 2);
+
+  const items = [
+    ...primaryEx.map(e => ({ libId: primary.lib.id, ex: e })),
+    ...secondaryEx.map(e => ({ libId: secondary.lib.id, ex: e }))
+  ];
+
+  return {
+    primary: primary.lib,
+    secondary: secondary.lib,
+    items,
+  };
+};
+
+// Weekly volume by muscle group (sets logged this week)
+const weeklyVolume = (state) => {
+  const weekStart = (() => {
+    const d = new Date();
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() - d.getDay()); // back to Sunday
+    return d.getTime();
+  })();
+  const vol = { push: 0, pull: 0, legs: 0, arms: 0, core: 0, mobility: 0, engine: 0 };
+  state.sessions.forEach(s => {
+    if (s.date < weekStart) return;
+    const libId = s.exerciseId.split('::')[0];
+    const lib = LIBRARIES.find(l => l.id === libId);
+    if (!lib) return;
+    const setCount = (s.sets || []).filter(x => x.done).length;
+    vol[lib.muscle] = (vol[lib.muscle] || 0) + setCount;
+  });
+  return vol;
+};
+
+// Targets for muscle groups (sets/wk)
+const VOLUME_TARGETS = { push: 18, pull: 18, legs: 14, arms: 16, core: 10, mobility: 8, engine: 8 };
+
+// Streak: consecutive distinct days with at least 1 set logged, ending today or yesterday
+const computeStreak = (state) => {
+  if (state.sessions.length === 0) return 0;
+  const days = new Set(state.sessions.map(s => dayKey(s.date)));
+  let streak = 0;
+  const d = new Date(); d.setHours(0,0,0,0);
+  // Allow streak to start either today or yesterday (rest day)
+  if (!days.has(dayKey(d.getTime()))) d.setDate(d.getDate() - 1);
+  while (days.has(dayKey(d.getTime()))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+};
+
+// =====================================================================
+// SHARED COMPONENTS
+// =====================================================================
+
+const Pill = ({ children, className = '' }) => (
+  <span className={`pill ${className}`}>{children}</span>
+);
+
+const GlitchLine = ({ dark = false, className = '' }) => (
+  <div className={`${dark ? 'glitch-line-light' : 'glitch-line'} ${className}`}></div>
+);
+
+const Bracket = ({ children, className = '', color = 'text-stone-900' }) => (
+  <div className={`bracket ${color} ${className}`}>
+    <span className="br-bl"></span><span className="br-br"></span>
+    {children}
+  </div>
+);
+
+const Header = ({ left, right, dark = false }) => (
+  <div className="px-5 pt-2 pb-3">
+    <div className="flex items-center justify-between min-h-[18px]">
+      {left}
+      {right}
+    </div>
+    <GlitchLine dark={dark} className="mt-2" />
+  </div>
+);
+
+// =====================================================================
+// REST TIMER (floating, controllable from any view)
+// =====================================================================
+
+const RestTimer = ({ active, seconds, onStop, onAdjust }) => {
+  if (!active) return null;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  const overtime = seconds < 0;
+  return (
+    <div className="fixed bottom-[68px] left-0 right-0 z-40 px-3 pointer-events-none">
+      <div className="max-w-md mx-auto pointer-events-auto">
+        <div className="bracket text-yellow-300 bg-stone-950/95 backdrop-blur-sm p-3 flex items-center justify-between shadow-2xl">
+          <span className="br-bl"></span><span className="br-br"></span>
+          <div className="flex items-center gap-3">
+            <div className={`w-2 h-2 ${overtime ? 'bg-red-500' : 'bg-yellow-300'} rounded-full pulse-red`}></div>
+            <p className="font-mono text-[10px] tracking-[0.25em] text-stone-300">
+              {overtime ? 'REST · OVER' : 'REST · ACTIVE'}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button onClick={() => onAdjust(-15)} className="tap font-mono text-[11px] text-stone-400 px-1">-15</button>
+            <p className={`font-display text-[24px] leading-none ${overtime ? 'text-red-500' : 'text-yellow-300'}`}>
+              {overtime ? '+' : ''}{Math.abs(m)}:{String(Math.abs(s)).padStart(2,'0')}
+            </p>
+            <button onClick={() => onAdjust(15)} className="tap font-mono text-[11px] text-stone-400 px-1">+15</button>
+            <button onClick={onStop} className="tap font-mono text-[10px] text-red-400 ml-2 tracking-widest">END</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// =====================================================================
+// EXERCISE CARD (with set logger)
+// =====================================================================
+
+const ExerciseCard = ({ libId, ex, state, onLog, expanded, onToggle, onStartRest, blockInfo }) => {
+  const exId = exerciseId(libId, ex.name);
+  const sessions = sessionsForExercise(state, exId);
+  const last = sessions[0];
+  const cue = progressionCue(state, exId);
+  const lastSince = last ? sessionsSinceExercise(state, exId) : null;
+
+  // Local in-progress sets for this exercise card
+  const [draftSets, setDraftSets] = useState(() => last && last.sets ? [...last.sets].map(s => ({...s, done:false})) : [
+    { done: false }, { done: false }, { done: false }
+  ]);
+  const [showNumbers, setShowNumbers] = useState({});
+
+  // Reset draft when expanded toggles
+  useEffect(() => {
+    if (expanded) {
+      setDraftSets([{ done: false }, { done: false }, { done: false }]);
+      setShowNumbers({});
+    }
+  }, [expanded]);
+
+  const toggleDone = (idx) => {
+    setDraftSets(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], done: !next[idx].done };
+      return next;
+    });
+    // Start rest timer when a set is marked done
+    if (!draftSets[idx]?.done) onStartRest(90);
+  };
+
+  const updateField = (idx, field, value) => {
+    setDraftSets(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], [field]: value };
+      return next;
+    });
+  };
+
+  const addSet = () => {
+    setDraftSets(prev => [...prev, { done: false }]);
+  };
+
+  const removeSet = (idx) => {
+    setDraftSets(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const commit = () => {
+    const completed = draftSets.filter(s => s.done);
+    if (completed.length === 0) return;
+    onLog({
+      id: Math.random().toString(36).slice(2, 10),
+      date: Date.now(),
+      exerciseId: exId,
+      sets: completed,
+    });
+  };
+
+  // Collapsed view
+  if (!expanded) {
+    return (
+      <button
+        onClick={onToggle}
+        className="tap w-full bg-stone-900/50 border border-stone-800 p-4 mb-2 flex items-center text-left hover:border-stone-700 transition"
+      >
+        <span className="font-mono text-[10px] text-stone-500 w-9">№{String(sessions.length ? 'X' : '·').padStart(2,'·')}</span>
+        <div className="flex-1 pr-3">
+          <p className="font-cond font-bold text-[16px] text-stone-50 uppercase tracking-wide leading-none">{ex.name}</p>
+          <p className="font-mono text-[8px] text-stone-500 mt-1 tracking-wider uppercase">{ex.focus}</p>
+        </div>
+        <Pill className={
+          cue.kind === 'bump' ? 'text-yellow-400/80' :
+          cue.kind === 'first' ? 'text-stone-400' :
+          cue.kind === 'redo' ? 'text-red-400' :
+          'text-stone-500'
+        }>{cue.label}</Pill>
+      </button>
+    );
+  }
+
+  // Expanded view
+  return (
+    <Bracket color="text-yellow-300" className="bg-stone-900/80 backdrop-blur p-4 mb-3 anim-in">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="font-mono text-[8px] tracking-[0.3em] text-yellow-300/70">EXPANDED</p>
+          <h3 className="font-cond font-bold text-[20px] text-stone-50 uppercase tracking-wide mt-0.5 leading-tight">{ex.name}</h3>
+          <p className="font-mono text-[9px] text-stone-400 mt-1 tracking-wider uppercase">{ex.focus}</p>
+        </div>
+        <button onClick={onToggle} className="tap font-mono text-[10px] text-stone-400 tracking-widest">CLOSE ×</button>
+      </div>
+
+      {/* Sets */}
+      <div className="mt-4 space-y-1.5">
+        {draftSets.map((set, idx) => (
+          <div key={idx} className="flex items-center gap-2">
+            <span className="font-mono text-[10px] text-stone-500 w-12">SET {String(idx + 1).padStart(2, '0')}</span>
+            {set.done ? (
+              <div className="flex-1 bg-stone-800 border border-yellow-300/40 px-3 py-2.5 flex items-center gap-3">
+                <span className="font-mono text-[10px] text-yellow-300 tracking-wider">DONE</span>
+                {showNumbers[idx] && (
+                  <>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="WT"
+                      value={set.weight ?? ''}
+                      onChange={(e) => updateField(idx, 'weight', e.target.value)}
+                      className="bg-transparent border-b border-stone-700 text-stone-200 font-mono text-[12px] w-14 focus:outline-none focus:border-yellow-300/50"
+                    />
+                    <span className="font-mono text-[10px] text-stone-500">×</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      placeholder="REP"
+                      value={set.reps ?? ''}
+                      onChange={(e) => updateField(idx, 'reps', e.target.value)}
+                      className="bg-transparent border-b border-stone-700 text-stone-200 font-mono text-[12px] w-12 focus:outline-none focus:border-yellow-300/50"
+                    />
+                  </>
+                )}
+                <button
+                  onClick={() => toggleDone(idx)}
+                  className="tap ml-auto font-mono text-[10px] text-stone-500 tracking-widest"
+                >UNDO</button>
+              </div>
+            ) : (
+              <button
+                onClick={() => toggleDone(idx)}
+                className="tap flex-1 bg-stone-800 border border-stone-700 py-2.5 text-left px-3"
+              >
+                <span className="font-mono text-[10px] text-stone-500 tracking-wider">TAP TO LOG · </span>
+                <span className="font-mono text-[10px] text-yellow-300 tracking-wider">DONE</span>
+              </button>
+            )}
+            <button
+              onClick={() => setShowNumbers(prev => ({ ...prev, [idx]: !prev[idx] }))}
+              className="tap w-9 h-9 border border-stone-700 text-stone-400 text-xs flex items-center justify-center"
+              title={showNumbers[idx] ? 'Hide numbers' : 'Add weight/reps'}
+            >{showNumbers[idx] ? '−' : '＃'}</button>
+            {draftSets.length > 1 && (
+              <button
+                onClick={() => removeSet(idx)}
+                className="tap w-9 h-9 border border-stone-800 text-stone-600 text-xs flex items-center justify-center"
+              >×</button>
+            )}
+          </div>
+        ))}
+        <button onClick={addSet} className="tap w-full bg-stone-800/30 border border-dashed border-stone-700 py-2.5 text-center mt-2">
+          <span className="font-mono text-[10px] text-stone-500 tracking-wider">+ ADD SET</span>
+        </button>
+      </div>
+
+      {/* Last session info */}
+      <div className="mt-4 pt-3 border-t border-stone-700/50 flex justify-between items-center">
+        <div className="min-w-0">
+          <p className="font-mono text-[8px] tracking-widest text-stone-500">
+            {last
+              ? `LAST · ${lastSince === 0 ? 'TODAY' : lastSince === 1 ? '1 SESSION AGO' : `${lastSince} SESSIONS AGO`}`
+              : 'FIRST TIME'}
+          </p>
+          {last && (
+            <p className="font-mono text-[10px] text-stone-300 mt-0.5">
+              {last.sets.filter(s => s.done).length} sets
+              {last.sets.some(s => s.weight) && ' · ' + last.sets.filter(s => s.weight).map(s => `${s.weight}${s.reps ? '×' + s.reps : ''}`).join(', ')}
+            </p>
+          )}
+        </div>
+        <Pill className={
+          cue.kind === 'bump' ? 'text-yellow-300' :
+          cue.kind === 'first' ? 'text-stone-300' :
+          'text-stone-500'
+        }>{cue.label}</Pill>
+      </div>
+
+      <p className="font-italic-serif text-stone-400 text-[12px] mt-3 leading-snug">"{ex.notes}"</p>
+
+      {/* Suggested target */}
+      <div className="mt-3 flex items-center justify-between">
+        <p className="font-mono text-[9px] text-stone-500 tracking-widest">SUGGESTED · {SUGGESTED_REPS[blockInfo.block].hyper}</p>
+        <button
+          onClick={commit}
+          className="tap bg-yellow-300 text-stone-900 font-cond font-bold tracking-[0.25em] uppercase text-[11px] px-4 py-2"
+        >SAVE</button>
+      </div>
+    </Bracket>
+  );
+};
+
+// =====================================================================
+// DASHBOARD
+// =====================================================================
+
+const Dashboard = ({ state, onOpenLibrary, onStartSession, blockInfo }) => {
+  const sugg = useMemo(() => buildSuggested(state), [state.sessions.length]);
+  const streak = useMemo(() => computeStreak(state), [state.sessions]);
+  const vol = useMemo(() => weeklyVolume(state), [state.sessions]);
+  const dailyLine = useMemo(() => {
+    const day = new Date().getDate();
+    return ATMO_LINES[day % ATMO_LINES.length];
+  }, []);
+
+  const headlineWord = sugg.primary.title.split(' ')[0].toUpperCase();
+  const totalEstimateMin = 45 + sugg.items.length * 4;
+
+  return (
+    <div className="paper-bg paper-grain min-h-full text-stone-900 relative">
+      <Header
+        left={
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-red-600 rounded-full"></div>
+            <p className="font-mono text-[9px] tracking-[0.25em] text-stone-700">REC · LIVE</p>
+          </div>
+        }
+        right={
+          <p className="font-mono text-[9px] tracking-[0.25em] text-stone-600">
+            SESSION №{String(state.sessions.length + 1).padStart(3,'0')} · {dayOfWeekShort(Date.now())} {formatDate(Date.now())}
+          </p>
+        }
+      />
+
+      {/* Hero */}
+      <div className="px-5 pt-4 pb-5 relative overflow-hidden">
+        <p className="font-mono text-[9px] tracking-[0.3em] uppercase text-red-700 mb-2">// TODAY'S SIGNAL</p>
+        <div className="flex items-end gap-3">
+          <h2 data-text={headlineWord} className="ca font-display text-[68px] leading-[0.85] text-stone-900">{headlineWord}</h2>
+          <span className="font-jp text-stone-900 text-4xl leading-none pb-1">{sugg.primary.kanji}</span>
+        </div>
+        <p className="font-italic-serif text-stone-700 text-[15px] mt-3 leading-snug max-w-[85%]">{dailyLine}</p>
+
+        <div className="flex gap-2 mt-4 flex-wrap">
+          <Pill className="text-stone-800 bg-yellow-300/40">BLOCK {blockInfo.block} · W{blockInfo.week}</Pill>
+          <Pill className="text-stone-800">{blockInfo.block === 'A' ? 'HYPERTROPHY' : blockInfo.block === 'B' ? 'STRENGTH' : 'EXPLOSIVE'}</Pill>
+          <Pill className="text-stone-800">~{totalEstimateMin} MIN</Pill>
+        </div>
+      </div>
+
+      <GlitchLine className="mx-5" />
+
+      {/* Suggested session card */}
+      <div className="px-5 pt-5">
+        <Bracket className="p-4 pb-5">
+          <div className="flex justify-between items-baseline">
+            <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700">FILE · TODAY.SES</p>
+            <span className="stamp">SUGGESTED</span>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {sugg.items.map((it, i) => {
+              const exId = exerciseId(it.libId, it.ex.name);
+              const cue = progressionCue(state, exId);
+              const sinceCount = sessionsSinceExercise(state, exId);
+              return (
+                <div key={i} className="flex items-baseline gap-3">
+                  <span className="font-display text-[22px] text-red-700 leading-none w-7">{String(i+1).padStart(2,'0')}</span>
+                  <div className="flex-1 border-b border-stone-800/30 pb-2">
+                    <div className="flex justify-between items-baseline gap-2">
+                      <p className="font-cond font-bold text-[16px] text-stone-900 uppercase tracking-wide truncate">{it.ex.name}</p>
+                      <p className={`font-mono text-[10px] tracking-wider whitespace-nowrap ${
+                        cue.kind === 'bump' ? 'text-yellow-700' :
+                        cue.kind === 'first' ? 'text-stone-600' :
+                        'text-stone-500'
+                      }`}>{cue.label}</p>
+                    </div>
+                    <p className="font-mono text-[9px] text-stone-600 tracking-wider mt-0.5">
+                      {SUGGESTED_REPS[blockInfo.block].hyper.toUpperCase()} · {sinceCount == null ? 'NEW' : sinceCount === 0 ? 'TODAY' : `${sinceCount} SESSIONS AGO`}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            onClick={() => onStartSession(sugg)}
+            className="tap mt-5 w-full bg-stone-900 text-yellow-300 font-cond font-bold tracking-[0.3em] uppercase text-[12px] py-3.5 flex items-center justify-center gap-3 hover:bg-stone-800 transition"
+          >
+            <span>▶</span> COMMIT TO SESSION
+          </button>
+        </Bracket>
+      </div>
+
+      {/* Libraries strip */}
+      <div className="px-5 pt-7">
+        <div className="flex justify-between items-baseline mb-3">
+          <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700">// VAULT · 07 LIBRARIES</p>
+          <p className="font-mono text-[9px] text-stone-500">SCROLL →</p>
+        </div>
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-5 px-5 pb-2">
+          {LIBRARIES.map(lib => (
+            <button
+              key={lib.id}
+              onClick={() => onOpenLibrary(lib.id)}
+              className="tap min-w-[120px] bg-stone-900 text-stone-100 p-3 text-left hover:bg-stone-800 transition"
+            >
+              <div className="flex items-start justify-between">
+                <p className="font-mono text-[8px] text-yellow-400 tracking-widest">№{lib.code}</p>
+                <p className="font-jp text-yellow-400 text-2xl leading-none">{lib.kanji}</p>
+              </div>
+              <p className="font-cond font-bold text-[13px] uppercase mt-6 leading-tight">{lib.title.split(' ').map((w,i) => <span key={i}>{w}{i===0 && lib.title.includes(' ') ? <br/> : ' '}</span>)}</p>
+              <div className="glitch-line-light my-2"></div>
+              <p className="font-mono text-[8px] text-stone-500 tracking-wider">{lib.exercises.length} LIFTS</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Monitoring */}
+      <div className="px-5 pt-6 pb-28">
+        <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700 mb-3">// MONITORING · THIS WEEK</p>
+        <Bracket className="p-4">
+          <div className="grid grid-cols-3 gap-4">
+            <VolumeBlock label="PUSH" value={vol.push} target={VOLUME_TARGETS.push} color="bg-red-600" />
+            <VolumeBlock label="PULL" value={vol.pull} target={VOLUME_TARGETS.pull} color="bg-teal-700" />
+            <VolumeBlock label="LEGS" value={vol.legs} target={VOLUME_TARGETS.legs} color="bg-yellow-600" />
+          </div>
+          <div className="grid grid-cols-3 gap-4 mt-4">
+            <VolumeBlock label="ARMS" value={vol.arms} target={VOLUME_TARGETS.arms} color="bg-orange-600" />
+            <VolumeBlock label="CORE" value={vol.core} target={VOLUME_TARGETS.core} color="bg-emerald-700" />
+            <VolumeBlock label="MOB+ENG" value={vol.mobility + vol.engine} target={VOLUME_TARGETS.mobility + VOLUME_TARGETS.engine} color="bg-stone-700" />
+          </div>
+          <div className="mt-4 pt-3 border-t border-stone-800/30 flex justify-between items-baseline">
+            <p className="font-mono text-[9px] text-stone-600 tracking-wider">// STREAK</p>
+            <p className="font-display text-[18px] text-red-700">{streak} {streak === 1 ? 'DAY' : 'DAYS'}</p>
+          </div>
+        </Bracket>
+      </div>
+
+      {/* Subtle scanlines overlay */}
+      <div className="absolute inset-0 scanlines pointer-events-none"></div>
+    </div>
+  );
+};
+
+const VolumeBlock = ({ label, value, target, color }) => {
+  const pct = Math.min(100, (value / target) * 100);
+  return (
+    <div>
+      <p className="font-mono text-[8px] tracking-widest text-stone-600">{label}</p>
+      <p className="font-display text-[36px] leading-none text-stone-900 mt-1">{value}<span className="text-stone-400 text-[18px]">/{target}</span></p>
+      <div className="mt-2 h-1 bg-stone-300"><div className={`h-full ${color}`} style={{width: pct + '%'}}></div></div>
+    </div>
+  );
+};
+
+// =====================================================================
+// LIBRARY VIEW
+// =====================================================================
+
+const LibraryView = ({ libId, state, onBack, onLog, onStartRest, blockInfo }) => {
+  const lib = LIBRARIES.find(l => l.id === libId);
+  const [expandedIdx, setExpandedIdx] = useState(null);
+  const [filter, setFilter] = useState('all'); // all | bump | hold
+
+  const filteredEx = useMemo(() => {
+    return lib.exercises.map((ex, idx) => ({ ex, idx, cue: progressionCue(state, exerciseId(libId, ex.name)) }))
+      .filter(item => {
+        if (filter === 'all') return true;
+        if (filter === 'bump') return item.cue.kind === 'bump' || item.cue.kind === 'first';
+        if (filter === 'fresh') return item.cue.kind === 'first';
+        return true;
+      });
+  }, [lib, state.sessions, filter]);
+
+  return (
+    <div className="void-bg min-h-full text-stone-100 relative">
+      <Header dark
+        left={
+          <button onClick={onBack} className="tap font-mono text-[9px] tracking-widest text-yellow-300">◀ HOME</button>
+        }
+        right={
+          <p className="font-mono text-[9px] tracking-[0.25em] text-stone-400">VAULT · FILE №{lib.code}</p>
+        }
+      />
+
+      {/* Hero with sunset */}
+      <div className="px-5 pt-5 pb-6 relative overflow-hidden">
+        <div className="absolute bottom-0 left-0 right-0 h-32 horizon opacity-60"></div>
+        <div className="absolute bottom-0 left-0 right-0 h-32 scanlines-light"></div>
+        <div className="relative z-10">
+          <div className="flex items-end gap-3">
+            <span className="font-jp text-yellow-300 text-6xl leading-none">{lib.kanji}</span>
+            <div className="min-w-0">
+              <p className="font-mono text-[9px] tracking-[0.3em] uppercase text-red-400">// LIBRARY №{lib.code}</p>
+              <h2 data-text={lib.title.toUpperCase()} className="ca ca-dark font-display text-[32px] leading-none mt-1">{lib.title.toUpperCase()}</h2>
+            </div>
+          </div>
+          <p className="font-italic-serif text-stone-300 text-[14px] mt-3 leading-snug">{lib.tagline}</p>
+          <div className="flex gap-2 mt-4 flex-wrap">
+            <Pill className="text-yellow-300">{lib.exercises.length} LIFTS</Pill>
+            <Pill className="text-stone-400">BACK-SAFE</Pill>
+            <Pill className="text-stone-400">BLOCK {blockInfo.block}</Pill>
+          </div>
+        </div>
+      </div>
+
+      <GlitchLine dark className="mx-5" />
+
+      {/* Filter strip */}
+      <div className="px-5 pt-3 pb-2 flex gap-2 overflow-x-auto no-scrollbar">
+        {[
+          { id: 'all', label: 'ALL' },
+          { id: 'bump', label: '▲ DUE' },
+          { id: 'fresh', label: 'NEW' }
+        ].map(f => (
+          <button
+            key={f.id}
+            onClick={() => setFilter(f.id)}
+            className={`tap px-3 py-1.5 font-mono text-[9px] tracking-widest border ${
+              filter === f.id ? 'border-yellow-300 text-yellow-300' : 'border-stone-700 text-stone-500'
+            }`}
+          >{f.label}</button>
+        ))}
+      </div>
+
+      {/* Exercise list */}
+      <div className="px-5 pt-3 pb-40">
+        {filteredEx.map(({ ex, idx }) => (
+          <ExerciseCard
+            key={idx}
+            libId={lib.id}
+            ex={ex}
+            state={state}
+            blockInfo={blockInfo}
+            expanded={expandedIdx === idx}
+            onToggle={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
+            onLog={(entry) => { onLog(entry); setExpandedIdx(null); }}
+            onStartRest={onStartRest}
+          />
+        ))}
+        {filteredEx.length === 0 && (
+          <p className="font-mono text-[10px] text-stone-500 text-center mt-12 tracking-widest">NO ENTRIES MATCH</p>
+        )}
+      </div>
+
+      <div className="absolute inset-0 scanlines-light pointer-events-none"></div>
+    </div>
+  );
+};
+
+// =====================================================================
+// SESSION FLOW (guided)
+// =====================================================================
+
+const SessionFlow = ({ suggestion, state, onLog, onExit, onStartRest, blockInfo }) => {
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [completedIdxs, setCompletedIdxs] = useState(new Set());
+  const total = suggestion.items.length;
+  const current = suggestion.items[currentIdx];
+  const lib = LIBRARIES.find(l => l.id === current.libId);
+
+  const onLogAndAdvance = (entry) => {
+    onLog(entry);
+    setCompletedIdxs(prev => new Set(prev).add(currentIdx));
+    // auto-advance to next unfinished
+    setTimeout(() => {
+      let next = currentIdx + 1;
+      while (next < total && completedIdxs.has(next)) next++;
+      if (next < total) setCurrentIdx(next);
+    }, 300);
+  };
+
+  const progress = Math.round((completedIdxs.size / total) * 100);
+
+  return (
+    <div className="void-bg min-h-full text-stone-100 relative">
+      <Header dark
+        left={
+          <button onClick={onExit} className="tap font-mono text-[9px] tracking-widest text-yellow-300">◀ EXIT</button>
+        }
+        right={
+          <p className="font-mono text-[9px] tracking-[0.25em] text-stone-400">SESSION · LIVE</p>
+        }
+      />
+
+      {/* Progress strip */}
+      <div className="px-5 pt-2 pb-4">
+        <div className="flex items-center justify-between mb-2">
+          <p className="font-mono text-[10px] tracking-[0.3em] text-yellow-300">{completedIdxs.size} / {total} COMPLETE</p>
+          <p className="font-mono text-[10px] text-stone-400">{progress}%</p>
+        </div>
+        <div className="h-1 bg-stone-800">
+          <div className="h-full bg-yellow-300 transition-all duration-500" style={{width: progress + '%'}}></div>
+        </div>
+      </div>
+
+      {/* Exercise pager */}
+      <div className="px-5 pt-3 pb-32">
+        <div className="flex justify-between items-baseline mb-3">
+          <p className="font-mono text-[9px] tracking-[0.3em] text-stone-500">EXERCISE {String(currentIdx + 1).padStart(2,'0')} / {String(total).padStart(2,'0')}</p>
+          <div className="flex gap-1">
+            {suggestion.items.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrentIdx(i)}
+                className={`tap w-6 h-6 font-mono text-[9px] flex items-center justify-center border ${
+                  i === currentIdx ? 'border-yellow-300 text-yellow-300' :
+                  completedIdxs.has(i) ? 'border-stone-700 text-stone-500 bg-stone-800' :
+                  'border-stone-800 text-stone-600'
+                }`}
+              >{completedIdxs.has(i) ? '✓' : String(i+1).padStart(2,'0')}</button>
+            ))}
+          </div>
+        </div>
+
+        <ExerciseCard
+          libId={current.libId}
+          ex={current.ex}
+          state={state}
+          blockInfo={blockInfo}
+          expanded={true}
+          onToggle={() => {}}
+          onLog={onLogAndAdvance}
+          onStartRest={onStartRest}
+        />
+
+        <div className="flex gap-2 mt-2">
+          <button
+            onClick={() => setCurrentIdx(Math.max(0, currentIdx - 1))}
+            disabled={currentIdx === 0}
+            className="tap flex-1 bg-stone-800 border border-stone-700 py-3 font-mono text-[10px] tracking-widest text-stone-300 disabled:opacity-30"
+          >◀ PREV</button>
+          <button
+            onClick={() => setCurrentIdx(Math.min(total - 1, currentIdx + 1))}
+            disabled={currentIdx === total - 1}
+            className="tap flex-1 bg-stone-800 border border-stone-700 py-3 font-mono text-[10px] tracking-widest text-stone-300 disabled:opacity-30"
+          >SKIP ▶</button>
+        </div>
+
+        {completedIdxs.size === total && (
+          <div className="mt-6">
+            <Bracket color="text-yellow-300" className="bg-stone-900/80 p-5 text-center">
+              <p className="font-mono text-[10px] tracking-[0.3em] text-yellow-300 mb-2">// SESSION COMPLETE</p>
+              <p className="font-display text-[32px] text-stone-50 leading-none">EXCELLENT.</p>
+              <p className="font-italic-serif text-stone-400 text-sm mt-3">The body remembers.</p>
+              <button onClick={onExit} className="tap mt-5 w-full bg-yellow-300 text-stone-900 font-cond font-bold tracking-[0.3em] uppercase text-[12px] py-3">RETURN HOME</button>
+            </Bracket>
+          </div>
+        )}
+      </div>
+
+      <div className="absolute inset-0 scanlines-light pointer-events-none"></div>
+    </div>
+  );
+};
+
+// =====================================================================
+// DATA VIEW
+// =====================================================================
+
+const DataView = ({ state }) => {
+  const vol = weeklyVolume(state);
+  const streak = computeStreak(state);
+  const totalSessions = state.sessions.length;
+  const recent = useMemo(() => [...state.sessions].sort((a,b)=>b.date-a.date).slice(0, 30), [state.sessions]);
+
+  // Compute bumps in past 30 days (sessions where this was a "bump" call)
+  const bumpsCount = useMemo(() => {
+    // Approximate: count sessions where the previous time was 3+ sessions ago
+    let bumps = 0;
+    const byEx = {};
+    [...state.sessions].sort((a,b)=>a.date-b.date).forEach(s => {
+      if (!byEx[s.exerciseId]) byEx[s.exerciseId] = [];
+      byEx[s.exerciseId].push(s);
+    });
+    Object.values(byEx).forEach(sessions => {
+      for (let i = 1; i < sessions.length; i++) {
+        // Count sessions of any kind between this entry and the previous
+        const between = state.sessions.filter(s => s.date > sessions[i-1].date && s.date < sessions[i].date);
+        if (between.length >= 2) bumps++;
+      }
+    });
+    return bumps;
+  }, [state.sessions]);
+
+  return (
+    <div className="paper-bg paper-grain min-h-full text-stone-900 relative">
+      <Header
+        left={<p className="font-mono text-[9px] tracking-[0.25em] text-stone-700">// DATA · ARCHIVE</p>}
+        right={<p className="font-mono text-[9px] tracking-[0.25em] text-stone-600">{totalSessions} ENTRIES</p>}
+      />
+
+      {/* Headline stats */}
+      <div className="px-5 pt-4 pb-2">
+        <h2 data-text="ARCHIVE" className="ca font-display text-[52px] leading-none">ARCHIVE</h2>
+        <p className="font-italic-serif text-stone-700 text-[14px] mt-2">The body keeps its own count.</p>
+      </div>
+
+      <div className="px-5 pt-4 grid grid-cols-3 gap-3">
+        <div className="border-t-2 border-stone-900 pt-2">
+          <p className="font-display text-[40px] leading-none text-stone-900">{totalSessions}</p>
+          <p className="font-mono text-[8px] tracking-widest text-stone-600 mt-1">SESSIONS</p>
+        </div>
+        <div className="border-t-2 border-red-700 pt-2">
+          <p className="font-display text-[40px] leading-none text-red-700">{streak}</p>
+          <p className="font-mono text-[8px] tracking-widest text-stone-600 mt-1">DAY STREAK</p>
+        </div>
+        <div className="border-t-2 border-yellow-600 pt-2">
+          <p className="font-display text-[40px] leading-none text-yellow-700">{bumpsCount}</p>
+          <p className="font-mono text-[8px] tracking-widest text-stone-600 mt-1">BUMPS</p>
+        </div>
+      </div>
+
+      {/* Weekly volume */}
+      <div className="px-5 pt-7">
+        <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700 mb-3">// WEEKLY VOLUME · SETS COMPLETED</p>
+        <Bracket className="p-4">
+          {Object.entries(VOLUME_TARGETS).map(([k, target]) => {
+            const value = vol[k] || 0;
+            const pct = Math.min(100, (value / target) * 100);
+            const color = k === 'push' ? 'bg-red-600' : k === 'pull' ? 'bg-teal-700' :
+              k === 'legs' ? 'bg-yellow-600' : k === 'arms' ? 'bg-orange-600' :
+              k === 'core' ? 'bg-emerald-700' : 'bg-stone-700';
+            return (
+              <div key={k} className="mb-3 last:mb-0">
+                <div className="flex justify-between items-baseline mb-1">
+                  <p className="font-mono text-[9px] tracking-widest text-stone-700">{k.toUpperCase()} <span className="font-jp text-base ml-1">{KANJI_MAP[k]}</span></p>
+                  <p className="font-mono text-[10px] text-stone-900">{value}<span className="text-stone-500">/{target}</span></p>
+                </div>
+                <div className="h-1.5 bg-stone-300">
+                  <div className={`h-full ${color}`} style={{width: pct + '%'}}></div>
+                </div>
+              </div>
+            );
+          })}
+        </Bracket>
+      </div>
+
+      {/* Recent activity */}
+      <div className="px-5 pt-7 pb-28">
+        <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700 mb-3">// RECENT · LAST 30 ENTRIES</p>
+        {recent.length === 0 ? (
+          <Bracket className="p-6 text-center">
+            <p className="font-mono text-[10px] tracking-widest text-stone-500">// NO ENTRIES YET</p>
+            <p className="font-italic-serif text-stone-600 text-sm mt-2">The page is blank. Begin.</p>
+          </Bracket>
+        ) : (
+          <Bracket className="p-3">
+            {recent.map((s, i) => {
+              const found = findExercise(s.exerciseId);
+              if (!found) return null;
+              const setCount = (s.sets || []).filter(x => x.done).length;
+              return (
+                <div key={s.id} className={`flex items-center gap-3 py-2 ${i < recent.length-1 ? 'border-b border-stone-800/20' : ''}`}>
+                  <span className="font-mono text-[9px] text-stone-500 w-12">{formatDate(s.date)}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-cond font-bold text-[13px] text-stone-900 uppercase tracking-wide truncate">{found.ex.name}</p>
+                    <p className="font-mono text-[8px] text-stone-500 tracking-widest">{found.lib.kanji} {found.lib.title.toUpperCase()}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-1 max-w-[40%] justify-end">
+                    {(s.sets || []).filter(x=>x.done).map((set, k) => (
+                      <span key={k} className="font-mono text-[9px] bg-stone-200 text-stone-700 px-1.5 py-0.5 whitespace-nowrap">
+                        {set.weight ? `${set.weight}×${set.reps || '·'}` : '✓'}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </Bracket>
+        )}
+      </div>
+
+      <div className="absolute inset-0 scanlines pointer-events-none"></div>
+    </div>
+  );
+};
+
+// =====================================================================
+// SYS VIEW
+// =====================================================================
+
+const SysView = ({ state, setState, blockInfo }) => {
+  const [confirm, setConfirm] = useState(false);
+
+  const resetAll = () => {
+    setState(defaultState);
+  };
+
+  const shiftStartDate = (weeks) => {
+    setState(prev => ({ ...prev, startDate: prev.startDate - weeks * 7 * 24 * 60 * 60 * 1000 }));
+  };
+
+  return (
+    <div className="paper-bg paper-grain min-h-full text-stone-900 relative">
+      <Header
+        left={<p className="font-mono text-[9px] tracking-[0.25em] text-stone-700">// SYSTEM</p>}
+        right={<p className="font-mono text-[9px] tracking-[0.25em] text-stone-600">v0.1</p>}
+      />
+
+      <div className="px-5 pt-4 pb-2">
+        <h2 data-text="SYSTEM" className="ca font-display text-[52px] leading-none">SYSTEM</h2>
+        <p className="font-italic-serif text-stone-700 text-[14px] mt-2">Tune the protocol.</p>
+      </div>
+
+      {/* Phase */}
+      <div className="px-5 pt-7">
+        <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700 mb-3">// PERIODIZATION · 4-WK BLOCKS</p>
+        <Bracket className="p-4">
+          <div className="flex items-baseline justify-between mb-3">
+            <p className="font-mono text-[10px] tracking-widest text-stone-600">CURRENT</p>
+            <p className="font-display text-[24px] text-stone-900">BLOCK {blockInfo.block} · WK {blockInfo.week}</p>
+          </div>
+          <p className="font-italic-serif text-stone-600 text-[13px]">
+            {blockInfo.block === 'A' && 'Hypertrophy bias. Higher volume, 8-12 reps. The brick-laying phase.'}
+            {blockInfo.block === 'B' && 'Strength bias. Lower reps, heavier loads, longer rest.'}
+            {blockInfo.block === 'C' && 'Athletic-explosive. Plyometrics, speed, lower volume.'}
+          </p>
+          <div className="grid grid-cols-3 gap-2 mt-4">
+            <BlockBadge label="A" desc="HYPER" active={blockInfo.block === 'A'} />
+            <BlockBadge label="B" desc="STR" active={blockInfo.block === 'B'} />
+            <BlockBadge label="C" desc="EXPL" active={blockInfo.block === 'C'} />
+          </div>
+          <div className="mt-4 pt-3 border-t border-stone-800/30">
+            <p className="font-mono text-[9px] text-stone-500 tracking-widest mb-2">FORCE SHIFT</p>
+            <div className="flex gap-2">
+              <button onClick={() => shiftStartDate(-4)} className="tap flex-1 bg-stone-900 text-yellow-300 py-2 font-mono text-[9px] tracking-widest">- 4 WK</button>
+              <button onClick={() => shiftStartDate(4)} className="tap flex-1 bg-stone-900 text-yellow-300 py-2 font-mono text-[9px] tracking-widest">+ 4 WK</button>
+            </div>
+          </div>
+        </Bracket>
+      </div>
+
+      {/* About */}
+      <div className="px-5 pt-7">
+        <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700 mb-3">// PROTOCOL</p>
+        <Bracket className="p-4 space-y-3 text-[13px] text-stone-700">
+          <p className="font-italic-serif">A practice log for a 6'7" former athlete. Back-safe by curation. The library decides what's available; the body decides what's used.</p>
+          <ul className="font-mono text-[10px] text-stone-600 tracking-wider space-y-1 pl-4 list-disc">
+            <li>NO HEAVY SPINAL COMPRESSION</li>
+            <li>UPPER BODY AESTHETIC PRIORITY</li>
+            <li>UNILATERAL · CHEST-SUPPORTED · LANDMINE</li>
+            <li>ANTI-EXTENSION CORE WORK ONLY</li>
+          </ul>
+        </Bracket>
+      </div>
+
+      {/* Reset */}
+      <div className="px-5 pt-7 pb-28">
+        <p className="font-mono text-[9px] tracking-[0.3em] text-stone-700 mb-3">// DANGER</p>
+        <Bracket color="text-red-700" className="p-4">
+          {!confirm ? (
+            <button onClick={() => setConfirm(true)} className="tap w-full bg-stone-900 text-red-400 py-3 font-mono text-[10px] tracking-widest">
+              RESET ALL DATA
+            </button>
+          ) : (
+            <div>
+              <p className="font-italic-serif text-stone-700 text-[13px] mb-3">Erase the archive. Begin again from blank paper.</p>
+              <div className="flex gap-2">
+                <button onClick={() => setConfirm(false)} className="tap flex-1 bg-stone-200 text-stone-900 py-3 font-mono text-[10px] tracking-widest">CANCEL</button>
+                <button onClick={() => { resetAll(); setConfirm(false); }} className="tap flex-1 bg-red-700 text-stone-50 py-3 font-mono text-[10px] tracking-widest">CONFIRM ERASE</button>
+              </div>
+            </div>
+          )}
+        </Bracket>
+      </div>
+
+      <div className="absolute inset-0 scanlines pointer-events-none"></div>
+    </div>
+  );
+};
+
+const BlockBadge = ({ label, desc, active }) => (
+  <div className={`text-center py-3 border-2 ${active ? 'border-stone-900 bg-stone-900 text-yellow-300' : 'border-stone-300 text-stone-400'}`}>
+    <p className="font-display text-[22px] leading-none">{label}</p>
+    <p className="font-mono text-[8px] tracking-widest mt-1">{desc}</p>
+  </div>
+);
+
+// =====================================================================
+// BOTTOM NAV
+// =====================================================================
+
+const BottomNav = ({ current, onChange, dark = false }) => {
+  const items = [
+    { id: 'home', label: 'HOME', icon: '⌂' },
+    { id: 'vault', label: 'VAULT', icon: '⊞' },
+    { id: 'data', label: 'DATA', icon: '◈' },
+    { id: 'sys', label: 'SYS', icon: '⚙' },
+  ];
+  const bg = dark ? 'bg-stone-950' : 'bg-stone-900';
+  return (
+    <div className={`fixed bottom-0 left-0 right-0 z-30 ${bg} px-2 py-2 flex ${dark ? 'border-t border-stone-800' : ''}`}>
+      <div className="max-w-md mx-auto w-full flex">
+        {items.map((it, i) => (
+          <React.Fragment key={it.id}>
+            <button
+              onClick={() => onChange(it.id)}
+              className={`tap flex-1 py-2 flex flex-col items-center ${current === it.id ? 'text-yellow-300' : 'text-stone-500'}`}
+            >
+              <span className="text-[16px] leading-none">{it.icon}</span>
+              <span className="font-mono text-[8px] tracking-widest mt-1">{it.label}</span>
+            </button>
+            {i < items.length - 1 && <div className="w-px bg-stone-800 my-1"></div>}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// =====================================================================
+// VAULT (library picker)
+// =====================================================================
+
+const Vault = ({ onOpen }) => {
+  return (
+    <div className="paper-bg paper-grain min-h-full text-stone-900 relative">
+      <Header
+        left={<p className="font-mono text-[9px] tracking-[0.25em] text-stone-700">// VAULT · 07 LIBRARIES</p>}
+        right={<p className="font-mono text-[9px] tracking-[0.25em] text-stone-600">PICK</p>}
+      />
+
+      <div className="px-5 pt-4 pb-2">
+        <h2 data-text="THE VAULT" className="ca font-display text-[52px] leading-none">THE VAULT</h2>
+        <p className="font-italic-serif text-stone-700 text-[14px] mt-2">Pick a discipline. The body decides which lift today.</p>
+      </div>
+
+      <div className="px-5 pt-6 pb-28 grid grid-cols-2 gap-3">
+        {LIBRARIES.map(lib => (
+          <button
+            key={lib.id}
+            onClick={() => onOpen(lib.id)}
+            className="tap bg-stone-900 text-stone-100 p-4 text-left aspect-[1/1.2] flex flex-col"
+          >
+            <div className="flex items-start justify-between">
+              <p className="font-mono text-[8px] text-yellow-400 tracking-widest">№{lib.code}</p>
+              <p className="font-jp text-yellow-400 text-3xl leading-none">{lib.kanji}</p>
+            </div>
+            <p className="font-cond font-bold text-[15px] uppercase mt-auto leading-tight">{lib.title}</p>
+            <p className="font-mono text-[8px] text-stone-500 tracking-wider uppercase mt-1">{lib.subtitle}</p>
+            <div className="glitch-line-light my-2"></div>
+            <p className="font-mono text-[8px] text-stone-500 tracking-wider">{lib.exercises.length} LIFTS →</p>
+          </button>
+        ))}
+      </div>
+
+      <div className="absolute inset-0 scanlines pointer-events-none"></div>
+    </div>
+  );
+};
+
+// =====================================================================
+// APP
+// =====================================================================
+
+function App() {
+  const [state, setState] = useState(loadState);
+  const [view, setView] = useState('home');
+  const [openLibId, setOpenLibId] = useState(null);
+  const [sessionFlow, setSessionFlow] = useState(null); // { items, primary, secondary } when active
+  const [rest, setRest] = useState({ active: false, seconds: 0 });
+  const restRef = useRef();
+
+  useEffect(() => saveState(state), [state]);
+
+  const blockInfo = useMemo(() => computeBlock(state.startDate), [state.startDate]);
+
+  const logEntry = useCallback((entry) => {
+    setState(prev => ({ ...prev, sessions: [entry, ...prev.sessions] }));
+  }, []);
+
+  // Rest timer
+  const startRest = (seconds = 90) => {
+    setRest({ active: true, seconds });
+  };
+  const stopRest = () => setRest({ active: false, seconds: 0 });
+  const adjustRest = (delta) => setRest(r => ({ ...r, seconds: r.seconds + delta }));
+
+  useEffect(() => {
+    if (!rest.active) return;
+    restRef.current = setInterval(() => {
+      setRest(r => ({ ...r, seconds: r.seconds - 1 }));
+    }, 1000);
+    return () => clearInterval(restRef.current);
+  }, [rest.active]);
+
+  // Navigation handlers
+  const openLib = (id) => { setOpenLibId(id); setView('library'); };
+  const exitLib = () => { setOpenLibId(null); setView('home'); };
+
+  const startSession = (suggestion) => {
+    setSessionFlow(suggestion);
+    setView('session');
+  };
+  const exitSession = () => {
+    setSessionFlow(null);
+    setView('home');
+  };
+
+  // Tab change
+  const onNavChange = (id) => {
+    if (sessionFlow) { setSessionFlow(null); }
+    setOpenLibId(null);
+    if (id === 'home') setView('home');
+    if (id === 'vault') setView('vault');
+    if (id === 'data') setView('data');
+    if (id === 'sys') setView('sys');
+  };
+
+  const isDark = view === 'library' || view === 'session';
+  const navCurrent =
+    view === 'home' ? 'home' :
+    view === 'vault' || view === 'library' ? 'vault' :
+    view === 'data' ? 'data' :
+    view === 'sys' ? 'sys' :
+    view === 'session' ? 'home' : 'home';
+
+  return (
+    <div className="min-h-screen max-w-md mx-auto bg-stone-900 relative">
+      <div className="min-h-screen pb-16">
+        {view === 'home' && (
+          <Dashboard
+            state={state}
+            onOpenLibrary={openLib}
+            onStartSession={startSession}
+            blockInfo={blockInfo}
+          />
+        )}
+        {view === 'vault' && (
+          <Vault onOpen={openLib} />
+        )}
+        {view === 'library' && openLibId && (
+          <LibraryView
+            libId={openLibId}
+            state={state}
+            onBack={exitLib}
+            onLog={logEntry}
+            onStartRest={startRest}
+            blockInfo={blockInfo}
+          />
+        )}
+        {view === 'session' && sessionFlow && (
+          <SessionFlow
+            suggestion={sessionFlow}
+            state={state}
+            onLog={logEntry}
+            onExit={exitSession}
+            onStartRest={startRest}
+            blockInfo={blockInfo}
+          />
+        )}
+        {view === 'data' && <DataView state={state} />}
+        {view === 'sys' && <SysView state={state} setState={setState} blockInfo={blockInfo} />}
+      </div>
+
+      <RestTimer
+        active={rest.active}
+        seconds={rest.seconds}
+        onStop={stopRest}
+        onAdjust={adjustRest}
+      />
+
+      <BottomNav current={navCurrent} onChange={onNavChange} dark={isDark} />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
